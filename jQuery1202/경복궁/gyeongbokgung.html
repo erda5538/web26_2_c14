@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>경복궁 문화유산 탐방 앱</title>
+
+    <!-- jQuery Mobile CSS -->
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+
+    <!-- jQuery 및 jQuery Mobile 라이브러리 -->
+    <script src="https://code.jquery.com/jquery-1.11.1.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+
+    <script>
+        // 페이지가 바뀌기 직전에 영상 및 음악 일시정지
+        $(document).on("pagebeforehide", function(event) {
+
+            $(event.target).find("video, audio").each(function() {
+                this.pause();
+            });
+
+            // 유튜브 영상 일시정지
+            $(event.target).find("iframe").each(function() {
+                this.contentWindow.postMessage(
+                    JSON.stringify({
+                        event: "command",
+                        func: "pauseVideo",
+                        args: []
+                    }),
+                    "https://www.youtube.com"
+                );
+            });
+        });
+
+        // 갤러리 이미지 클릭 이벤트 위임
+        $(document).on("click", "#gallery .gallery-item", function(event) {
+
+            event.preventDefault();
+
+            // 선택한 이미지의 속성 추출
+            let image = $(this).find("img");
+            let src = image.attr("src");
+            let name = image.attr("alt");
+
+            // 팝업에 원본 이미지와 이름 표시
+            $("#popupImage").attr("src", src);
+            $("#popupImage").attr("alt", name);
+            $("#popupTitle").text(name);
+
+            // 이미지 출처 연결
+            $("#popupSource").attr("href", image.attr("data-source"));
+
+            // 팝업 열기
+            $("#photoPopup").popup("open", {
+                transition: "pop",
+                positionTo: "window"
+            });
+        });
+
+        // 팝업을 닫으면 이미지와 제목 초기화
+        $(document).on("popupafterclose", "#photoPopup", function() {
+
+            $("#popupImage").removeAttr("src");
+            $("#popupImage").attr("alt", "");
+            $("#popupTitle").text("");
+            $("#popupSource").removeAttr("href");
+        });
+    </script>
+
+    <style>
+        /* ============================= */
+        /* STEP 01 : 기본 화면 디자인 */
+        /* ============================= */
+
+        /* 전체 배경 */
+        .ui-page {
+            background-color: #F4F3ED;
+            color: #34534B;
+            text-shadow: none;
+        }
+
+        /* 헤더 */
+        .ui-page .ui-header {
+            background-color: #193B39;
+            color: white;
+            border: none;
+            text-shadow: none;
+            padding: 15px 0;
+        }
+
+        /* 헤더 제목 */
+        .ui-header h1.ui-title {
+            margin: 0 15%;
+            white-space: normal;
+            font-size: 18px;
+        }
+
+        /* 홈 화면 경복궁 이미지 */
+        .banner {
+            background: linear-gradient(
+                transparent,
+                rgba(25, 59, 57, 0.9)
+            ), url("https://upload.wikimedia.org/wikipedia/commons/8/80/Gwanghwamun%2C_Gyeongbokgung.jpg");
+
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            background-color: #A8C9C4;
+
+            height: 210px;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 15px;
+            color: white;
+        }
+
+        /* 배너 제목 */
+        .banner h2 {
+            margin: 0;
+            font-size: 20px;
+        }
+
+        /* 배너 설명 */
+        .banner p {
+            margin: 8px 0 0;
+            font-size: 14px;
+        }
+
+        /* 안내 문구 */
+        .description {
+            font-size: 14px;
+            line-height: 1.8;
+            margin: 22px 0;
+        }
+
+        /* 목록 메뉴 */
+        .ui-page .ui-listview .ui-btn {
+            background-color: white;
+            color: #35665D;
+            text-shadow: none;
+        }
+
+        /* 실습 안내 영역 */
+        .step {
+            background-color: white;
+            border: 1px solid #D5DFDA;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0 30px;
+        }
+
+        .step span {
+            background-color: #D5E7DC;
+            color: #35665D;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .step p {
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* 푸터 */
+        .ui-page .ui-footer {
+            background-color: #E5E9DD;
+            color: #456057;
+            text-shadow: none;
+            text-align: center;
+            font-size: 12px;
+            padding: 15px 0;
+            border: none;
+        }
+
+        /* ============================= */
+        /* STEP 02 : 영상 및 음악 디자인 */
+        /* ============================= */
+
+        /* 미디어 제목 */
+        .media-title {
+            text-align: center;
+            color: #28685F;
+            font-size: 22px;
+        }
+
+        /* 영상 및 음악 설명 */
+        .media-label {
+            background-color: #E3EDE5;
+            border-left: 4px solid #488F83;
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        /* 유튜브 영상 */
+        iframe {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: none;
+            border-radius: 10px;
+        }
+
+        /* 로컬 MP4 영상 */
+        video {
+            width: 100%;
+            border-radius: 10px;
+        }
+
+        /* MP3 음악 재생 컨트롤 */
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        /* 음악 화면 이미지 */
+        .music-image {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+            display: block;
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        /* 음악 하단 설명 */
+        .music-description {
+            color: #84968C;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* 이전 및 다음 이동 버튼 */
+        .ui-page .move-button {
+            background-color: #28685F;
+            color: white;
+            border: none;
+            text-shadow: none;
+            border-radius: 6px;
+            margin: 5px 4px;
+        }
+
+        /* ============================= */
+        /* STEP 03 : 사진 갤러리 디자인 */
+        /* ============================= */
+
+        /* 갤러리 안내 문구 */
+        .gallery-description {
+            color: #84968C;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        /* 2열 반응형 그리드 */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        /* 개별 사진 영역 */
+        .gallery-item {
+            display: block;
+            background-color: white;
+            border: 1px solid #D5DFDA;
+            border-radius: 10px;
+            overflow: hidden;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* 갤러리 사진 */
+        .gallery-item img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.25s ease,
+                        opacity 0.25s ease;
+        }
+
+        /* 사진에 마우스를 올리면 확대 */
+        .gallery-item:hover img {
+            transform: scale(1.06);
+            opacity: 0.85;
+        }
+
+        /* 사진 이름 */
+        .gallery-item p {
+            color: #34534B;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 10px;
+            margin: 0;
+        }
+
+        /* 이미지 팝업 */
+        #photoPopup {
+            background-color: #FFFFFF;
+            border-radius: 12px;
+            padding: 15px;
+            width: 80vw;
+            max-width: 800px;
+            box-sizing: border-box;
+        }
+
+        /* 팝업 이미지 */
+        #popupImage {
+            width: 100%;
+            max-height: 65vh;
+            object-fit: contain;
+            display: block;
+            border-radius: 8px;
+        }
+
+        /* 팝업 제목 */
+        #popupTitle {
+            text-align: center;
+            color: #28685F;
+            font-size: 18px;
+            margin: 10px 0 15px;
+        }
+
+        /* 이미지 출처 */
+        .photo-source {
+            display: block;
+            font-size: 12px;
+            text-align: center;
+            margin: 12px 0;
+        }
+
+        /* 팝업 닫기 버튼 */
+        #photoPopup .close-button {
+            background-color: #28685F;
+            color: white;
+            text-shadow: none;
+            border: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ====================================== -->
+    <!-- 첫 번째 페이지 : 홈 화면 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="home">
+
+        <div data-role="header">
+            <h1>경복궁 문화유산 탐방 앱</h1>
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <!-- 경복궁 메인 이미지 -->
+            <div class="banner">
+                <h2>서울의 궁궐, 모바일로 탐방하기</h2>
+                <p>이미지·영상·오디오를 다루는 jQuery Mobile 실습</p>
+            </div>
+
+            <p class="description">
+                목록에서 탐방할 콘텐츠를 선택하세요.
+                경복궁의 역사와 아름다운 문화유산을
+                영상, 음악, 사진으로 만나볼 수 있습니다.
+            </p>
+
+            <!-- 탐방 메뉴 -->
+            <ul data-role="listview" data-inset="true">
+
+                <li>
+                    <a href="#intro" data-transition="slide">
+                        궁궐 소개
+                    </a>
+                </li>
+
+                <!-- 수정 : dialog를 제거하여 전체 페이지로 이동 -->
+                <li>
+                    <a href="#movie" data-transition="slide">
+                        궁궐 영상
+                    </a>
+                </li>
+
+                <li>
+                    <a href="#music1" data-transition="slide">
+                        궁궐 음악
+                    </a>
+                </li>
+
+                <li>
+                    <a href="#gallery" data-transition="slide">
+                        사진 갤러리
+                    </a>
+                </li>
+
+            </ul>
+
+            <!-- 실습 단계 안내 -->
+            <div class="step">
+
+                <span>STEP 03</span>
+
+                <p>
+                    홈 화면 · 궁궐 설명 · 접이식 정보 ·
+                    영상 및 음악 재생 · 사진 갤러리를 구현합니다.
+                </p>
+
+            </div>
+
+            <!-- 메인 이미지 출처 -->
+            <p class="photo-source">
+                메인 사진 :
+                <a href="https://commons.wikimedia.org/wiki/File:Gwanghwamun,_Gyeongbokgung.jpg"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Wikimedia Commons
+                </a>
+            </p>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+
+    <!-- ====================================== -->
+    <!-- 두 번째 페이지 : 궁궐 소개 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="intro">
+
+        <div data-role="header">
+
+            <a href="#home"
+               data-icon="home"
+               data-transition="slide"
+               data-direction="reverse">
+                홈
+            </a>
+
+            <h1>궁궐 소개</h1>
+
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <h2>경복궁 알아보기</h2>
+
+            <p>
+                관심 있는 항목을 선택하여
+                자세한 내용을 확인하세요.
+            </p>
+
+            <!-- 접이식 정보 묶음 -->
+            <div data-role="collapsibleset">
+
+                <!-- 역사 -->
+                <div data-role="collapsible">
+
+                    <h3>역사</h3>
+
+                    <p>
+                        경복궁은 1395년 조선 태조 때 창건된
+                        조선의 법궁입니다.
+                        임진왜란으로 소실되었다가
+                        1867년에 중건되었습니다.
+                    </p>
+
+                </div>
+
+                <!-- 건축물 -->
+                <div data-role="collapsible">
+
+                    <h3>건축물</h3>
+
+                    <p>
+                        근정전 : 국가의 중요한 행사를 진행하던 건물
+                    </p>
+
+                    <p>
+                        경회루 : 연회와 외국 사신 접대에 사용된 건물
+                    </p>
+
+                    <p>
+                        광화문 : 경복궁의 정문
+                    </p>
+
+                </div>
+
+                <!-- 관람 예절 -->
+                <div data-role="collapsible">
+
+                    <h3>관람 예절</h3>
+
+                    <p>
+                        문화유산을 함부로 만지거나 훼손하지 않습니다.
+                    </p>
+
+                    <p>
+                        출입이 제한된 구역에는 들어가지 않습니다.
+                    </p>
+
+                    <p>
+                        다른 관람객에게 피해를 주지 않습니다.
+                    </p>
+
+                    <p>
+                        쓰레기를 버리지 않고 깨끗하게 관람합니다.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+
+    <!-- ====================================== -->
+    <!-- 세 번째 페이지 : 궁궐 영상 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="movie">
+
+        <div data-role="header">
+
+            <!-- 수정 : 상단 홈 버튼 추가 -->
+            <a href="#home"
+               data-icon="home"
+               data-transition="slide"
+               data-direction="reverse">
+                홈
+            </a>
+
+            <h1>경복궁 영상</h1>
+
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <h2 class="media-title">
+                영상으로 만나는 경복궁
+            </h2>
+
+            <!-- 유튜브 영상 -->
+            <p class="media-label">
+                경복궁 광화문 월대 복원 이야기
+            </p>
+
+            <iframe
+                src="https://www.youtube.com/embed/HOwpdDH671E?enablejsapi=1"
+                title="경복궁 광화문 월대 복원 이야기"
+                allow="encrypted-media; picture-in-picture"
+                allowfullscreen>
+            </iframe>
+
+            <!-- 로컬 MP4 영상 -->
+            <p class="media-label">
+                경복궁 문화유산 탐방 영상
+            </p>
+
+            <video controls preload="metadata">
+
+                <source src="gyeongbokgung.mp4" type="video/mp4">
+
+                브라우저가 video 태그를 지원하지 않습니다.
+
+            </video>
+
+            <!-- 수정 : 일반 페이지에서 홈으로 이동 -->
+            <a href="#home"
+               data-role="button"
+               data-transition="slide"
+               data-direction="reverse"
+               class="move-button">
+                홈으로 돌아가기
+            </a>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+
+    <!-- ====================================== -->
+    <!-- 네 번째 페이지 : 궁궐 음악 1 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="music1">
+
+        <div data-role="header">
+            <h1>경복궁 음악 1</h1>
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <h2 class="media-title">
+                궁궐 테마 음악 ①
+            </h2>
+
+            <p class="media-label">
+                첫 번째 교육용 연주곡
+            </p>
+
+            <!-- 첫 번째 MP3 음악 -->
+            <audio controls preload="metadata">
+
+                <source src="music1.mp3" type="audio/mpeg">
+
+                브라우저가 audio 태그를 지원하지 않습니다.
+
+            </audio>
+
+            <!-- 인터넷 경회루 이미지 -->
+            <img
+                src="https://commons.wikimedia.org/wiki/Special:FilePath/Gyeonghoeru%2C_Gyeongbokgung.jpg"
+                alt="경복궁 경회루"
+                class="music-image">
+
+            <p class="music-description">
+                경복궁의 아름다운 풍경과 함께 음악을 감상해 보세요.
+                음악 재생 기능을 학습하기 위한 실습 화면입니다.
+            </p>
+
+            <!-- 이전 및 다음 버튼 -->
+            <div class="ui-grid-a">
+
+                <div class="ui-block-a">
+
+                    <a href="#home"
+                       data-role="button"
+                       data-transition="slide"
+                       data-direction="reverse"
+                       class="move-button">
+                        이전 · 홈
+                    </a>
+
+                </div>
+
+                <div class="ui-block-b">
+
+                    <a href="#music2"
+                       data-role="button"
+                       data-transition="slide"
+                       class="move-button">
+                        다음 음악
+                    </a>
+
+                </div>
+
+            </div>
+
+            <a class="photo-source"
+               href="https://commons.wikimedia.org/wiki/File:Gyeonghoeru,_Gyeongbokgung.jpg"
+               target="_blank"
+               rel="noopener noreferrer">
+                사진 출처 : Wikimedia Commons
+            </a>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+
+    <!-- ====================================== -->
+    <!-- 다섯 번째 페이지 : 궁궐 음악 2 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="music2">
+
+        <div data-role="header">
+            <h1>경복궁 음악 2</h1>
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <h2 class="media-title">
+                궁궐 테마 음악 ②
+            </h2>
+
+            <p class="media-label">
+                두 번째 교육용 연주곡
+            </p>
+
+            <!-- 두 번째 MP3 음악 -->
+            <audio controls preload="metadata">
+
+                <source src="music2.mp3" type="audio/mpeg">
+
+                브라우저가 audio 태그를 지원하지 않습니다.
+
+            </audio>
+
+            <!-- 인터넷 향원정 이미지 -->
+            <img
+                src="https://commons.wikimedia.org/wiki/Special:FilePath/HyangWonJeong_Gyeongbokgung.jpg"
+                alt="경복궁 향원정"
+                class="music-image">
+
+            <p class="music-description">
+                궁궐의 고즈넉한 분위기를 느끼며 음악을 감상해 보세요.
+                음악 재생 기능을 학습하기 위한 실습 화면입니다.
+            </p>
+
+            <!-- 이전 및 다음 버튼 -->
+            <div class="ui-grid-a">
+
+                <div class="ui-block-a">
+
+                    <a href="#music1"
+                       data-role="button"
+                       data-transition="slide"
+                       data-direction="reverse"
+                       class="move-button">
+                        이전 음악
+                    </a>
+
+                </div>
+
+                <div class="ui-block-b">
+
+                    <a href="#home"
+                       data-role="button"
+                       data-transition="slide"
+                       class="move-button">
+                        다음 · 홈
+                    </a>
+
+                </div>
+
+            </div>
+
+            <a class="photo-source"
+               href="https://commons.wikimedia.org/wiki/File:HyangWonJeong_Gyeongbokgung.jpg"
+               target="_blank"
+               rel="noopener noreferrer">
+                사진 출처 : Wikimedia Commons
+            </a>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+
+    <!-- ====================================== -->
+    <!-- 여섯 번째 페이지 : 사진 갤러리 -->
+    <!-- ====================================== -->
+
+    <div data-role="page" id="gallery">
+
+        <div data-role="header">
+
+            <a href="#home"
+               data-icon="home"
+               data-transition="slide"
+               data-direction="reverse">
+                홈
+            </a>
+
+            <h1>경복궁 갤러리</h1>
+
+        </div>
+
+        <div role="main" class="ui-content">
+
+            <p class="gallery-description">
+                이미지 12개를 2열로 배치합니다.
+                사진을 선택하면 팝업에서 큰 이미지로
+                확인할 수 있습니다.
+            </p>
+
+            <!-- 2열 사진 그리드 -->
+            <div class="gallery-grid">
+
+                <!-- 01. 광화문 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/8/80/Gwanghwamun%2C_Gyeongbokgung.jpg"
+                        alt="광화문"
+                        data-source="https://commons.wikimedia.org/wiki/File:Gwanghwamun,_Gyeongbokgung.jpg">
+
+                    <p>01 · 광화문</p>
+
+                </a>
+
+                <!-- 02. 근정전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Gyeongbokgung_Geunjeongjeon.jpg"
+                        alt="근정전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Gyeongbokgung_Geunjeongjeon.jpg">
+
+                    <p>02 · 근정전</p>
+
+                </a>
+
+                <!-- 03. 경회루 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Gyeonghoeru%2C_Gyeongbokgung.jpg"
+                        alt="경회루"
+                        data-source="https://commons.wikimedia.org/wiki/File:Gyeonghoeru,_Gyeongbokgung.jpg">
+
+                    <p>03 · 경회루</p>
+
+                </a>
+
+                <!-- 04. 향원정 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/HyangWonJeong_Gyeongbokgung.jpg"
+                        alt="향원정"
+                        data-source="https://commons.wikimedia.org/wiki/File:HyangWonJeong_Gyeongbokgung.jpg">
+
+                    <p>04 · 향원정</p>
+
+                </a>
+
+                <!-- 05. 흥례문 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Heungnyemun.jpg"
+                        alt="흥례문"
+                        data-source="https://commons.wikimedia.org/wiki/File:Heungnyemun.jpg">
+
+                    <p>05 · 흥례문</p>
+
+                </a>
+
+                <!-- 06. 궁궐 담장 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Wall_in_Gyeongbokgung.jpg"
+                        alt="궁궐 담장"
+                        data-source="https://commons.wikimedia.org/wiki/File:Wall_in_Gyeongbokgung.jpg">
+
+                    <p>06 · 궁궐 담장</p>
+
+                </a>
+
+                <!-- 07. 강녕전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Korea-Gyeongbokgung-Gangnyeongjeon-01.jpg"
+                        alt="강녕전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Korea-Gyeongbokgung-Gangnyeongjeon-01.jpg">
+
+                    <p>07 · 강녕전</p>
+
+                </a>
+
+                <!-- 08. 교태전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Korea-Gyeongbokgung-Gyotaejeon-01.jpg"
+                        alt="교태전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Korea-Gyeongbokgung-Gyotaejeon-01.jpg">
+
+                    <p>08 · 교태전</p>
+
+                </a>
+
+                <!-- 09. 사정전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Korea-Gyeongbokgung-Sajeongjeon-01.jpg"
+                        alt="사정전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Korea-Gyeongbokgung-Sajeongjeon-01.jpg">
+
+                    <p>09 · 사정전</p>
+
+                </a>
+
+                <!-- 10. 수정전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Sujeongjeon.JPG"
+                        alt="수정전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Sujeongjeon.JPG">
+
+                    <p>10 · 수정전</p>
+
+                </a>
+
+                <!-- 11. 건청궁 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Geoncheonggung.jpg"
+                        alt="건청궁"
+                        data-source="https://commons.wikimedia.org/wiki/File:Geoncheonggung.jpg">
+
+                    <p>11 · 건청궁</p>
+
+                </a>
+
+                <!-- 12. 자경전 -->
+                <a href="#photoPopup" class="gallery-item">
+
+                    <img
+                        src="https://commons.wikimedia.org/wiki/Special:FilePath/Korea-Gyeongbokgung-Jagyeongjeon-01.jpg"
+                        alt="자경전"
+                        data-source="https://commons.wikimedia.org/wiki/File:Korea-Gyeongbokgung-Jagyeongjeon-01.jpg">
+
+                    <p>12 · 자경전</p>
+
+                </a>
+
+            </div>
+
+
+            <!-- ============================= -->
+            <!-- 사진 확대 팝업 -->
+            <!-- ============================= -->
+
+            <div data-role="popup"
+                 id="photoPopup"
+                 data-overlay-theme="b"
+                 data-dismissible="true">
+
+                <!-- 선택한 이미지 이름 -->
+                <h2 id="popupTitle"></h2>
+
+                <!-- 선택한 원본 이미지 -->
+                <img id="popupImage" alt="">
+
+                <!-- 원본 사진 출처 -->
+                <a id="popupSource"
+                   class="photo-source"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    사진 출처 및 저작권 정보
+                </a>
+
+                <!-- 팝업 닫기 버튼 -->
+                <a href="#"
+                   data-role="button"
+                   data-rel="back"
+                   data-icon="delete"
+                   class="close-button">
+                    닫기
+                </a>
+
+            </div>
+
+            <!-- 사진 출처 안내 -->
+            <p class="photo-source">
+                모든 갤러리 사진은 Wikimedia Commons에서 제공하며,
+                개별 사진의 출처에서 저작자 및 이용 조건을
+                확인할 수 있습니다.
+            </p>
+
+        </div>
+
+        <div data-role="footer">
+            경복궁 문화유산 탐방 · jQuery Mobile 3단계 실습
+        </div>
+
+    </div>
+
+</body>
+</html>
