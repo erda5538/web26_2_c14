@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>오늘은 어떤 영화를 볼까?</title>
+    <script src="https://code.jquery.com/jquery-4.0.0.js"></script>
+    <script>
+      $(document).ready(function () {
+        // 교재의 드롭다운 메뉴: 마우스를 올리면 하위 메뉴를 표시합니다.
+        $(".outer-menu-item").on("mouseenter", function () {
+          $(this).find(".inner-menu").show();
+        });
+
+        $(".outer-menu-item").on("mouseleave", function () {
+          $(this).find(".inner-menu").hide();
+        });
+
+        // 검색어와 장르를 함께 확인하여 영화 목록을 표시하거나 숨깁니다.
+        function filterMovies() {
+          let keyword = $(".input-search").val().trim().toLowerCase();
+          let genre = $("#genre-select").val();
+          let count = 0;
+
+          // 선택자: .movie-item (각 영화 article)
+          $(".movie-item").each(function () {
+            let title = $(this).find(".article-title").text().toLowerCase();
+            let movieGenre = $(this).attr("data-genre");
+            let matchTitle = title.includes(keyword);
+            let matchGenre = genre === "all" || genre === movieGenre;
+
+            // 찜한 영화 선택 시 selected 클래스가 있는 영화만 표시합니다.
+            if (genre === "wish") {
+              matchGenre = $(this).find(".wish-button").hasClass("selected");
+            }
+
+            if (matchTitle && matchGenre) {
+              $(this).show();
+              count++;
+            } else {
+              $(this).hide();
+            }
+          });
+
+          // 검색 결과가 없을 때만 안내 문구를 표시합니다.
+          $("#no-result").toggle(count === 0);
+        }
+
+        // 1. input 이벤트: .input-search (영화 제목 검색창)
+        // 화면 변화: 글자를 입력하거나 지울 때 일치하는 영화만 표시합니다.
+        $(".input-search").on("input", function () {
+          filterMovies();
+        });
+
+        // 검색 버튼 또는 Enter 키로 검색해도 페이지가 새로고침되지 않습니다.
+        $(".search-bar form").on("submit", function (event) {
+          event.preventDefault();
+          filterMovies();
+        });
+
+        // 2. change 이벤트: #genre-select (장르 선택 드롭다운)
+        // 화면 변화: 선택한 장르와 검색어에 일치하는 영화만 표시합니다.
+        $("#genre-select").on("change", function () {
+          // 전체 영화 선택 시 검색어를 초기화합니다.
+          if ($(this).val() === "all") {
+            $(".input-search").val("");
+          }
+          filterMovies();
+        });
+
+        // 상단 드롭다운 메뉴에서 장르를 선택하면 사이드바에도 반영합니다.
+        $(".inner-menu-item > a").on("click", function (event) {
+          event.preventDefault();
+          $("#genre-select").val($(this).attr("data-genre")).trigger("change");
+          $(this).closest(".inner-menu").hide();
+        });
+
+        // 3. click 이벤트: .wish-button (각 영화의 찜 버튼)
+        // 화면 변화: 버튼의 문구와 색상이 바뀌고 #wish-count의 숫자가 변경됩니다.
+        $(".wish-button").on("click", function () {
+          $(this).toggleClass("selected");
+
+          if ($(this).hasClass("selected")) {
+            $(this).text("찜 취소");
+          } else {
+            $(this).text("♡ 찜하기");
+          }
+
+          // 선택된 찜 버튼의 개수를 계산합니다. 숨겨진 영화의 찜도 포함합니다.
+          $("#wish-count").text($(".wish-button.selected").length);
+
+          // 찜 취소 시 찜한 영화 목록에서도 즉시 제거합니다.
+          filterMovies();
+        });
+      });
+    </script>
+
+    <!-- 1. 초기화 -->
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        font-family: "맑은 고딕", "Malgun Gothic", Gothic, sans-serif;
+      }
+      a {
+        text-decoration: none;
+      }
+      li {
+        list-style: none;
+      }
+    </style>
+
+    <!-- 기본 클래스 -->
+    <style>
+      .pull-left {
+        float: left;
+      }
+      .pull-right {
+        float: right;
+      }
+    </style>
+
+    <!-- 2. 페이지 구성 -->
+    <style>
+      body {
+        width: 960px;
+        margin: 0 auto;
+        background: #e6e6e6;
+      }
+      #page-wrapper {
+        background: white;
+        margin: 40px 0;
+        padding: 10px 20px;
+        border-radius: 5px;
+        box-shadow: 0 2px 6px rgba(100, 100, 100, 0.3);
+      }
+    </style>
+
+    <!-- 3. 헤더 구성 -->
+    <style>
+      #main-header {
+        padding: 40px 50px;
+      }
+      .master-title {
+        font-size: 30px;
+        color: #181818;
+      }
+      .master-description {
+        font-size: 15px;
+        font-weight: 500;
+        color: #383838;
+      }
+    </style>
+
+    <!-- 4. 드롭다운 메뉴 -->
+    <style>
+      #main-navigation {
+        border-top: 1px solid #c8c8c8;
+        border-bottom: 1px solid #c8c8c8;
+        margin-bottom: 20px;
+        height: 40px;
+      }
+      .outer-menu-item {
+        float: left;
+        position: relative;
+      }
+      .outer-menu-item:hover {
+        background: black;
+        color: white;
+      }
+      .menu-title {
+        display: block;
+        height: 30px;
+        line-height: 30px;
+        text-align: center;
+        padding: 5px 20px;
+      }
+      .inner-menu {
+        display: none;
+        position: absolute;
+        top: 40px;
+        left: 0;
+        width: 100%;
+        background: white;
+        box-shadow: 0 2px 6px rgba(5, 5, 5, 0.9);
+        z-index: 1000;
+        text-align: center;
+      }
+      .inner-menu-item > a {
+        display: block;
+        padding: 5px 10px;
+        color: black;
+      }
+      .inner-menu-item > a:hover {
+        background: black;
+        color: white;
+      }
+    </style>
+
+    <!-- 5. 검색창 -->
+    <style>
+      .search-bar {
+        height: 26px;
+        padding: 7px;
+      }
+      .input-search {
+        display: block;
+        float: left;
+        background-color: #ffffff;
+        border: 1px solid #cccccc;
+        border-radius: 15px 0 0 15px;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.05);
+        width: 120px;
+        height: 24px;
+        padding: 0 0 0 10px;
+        font-size: 12px;
+        color: #555555;
+      }
+      .input-search:focus {
+        border-color: rgba(82, 168, 236, 0.8);
+        outline: 0;
+        box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.05);
+      }
+      .input-search-submit {
+        display: block;
+        float: left;
+        width: 50px;
+        height: 26px;
+        border-radius: 0 15px 15px 0;
+        border: 1px solid #cccccc;
+        margin-left: -1px;
+        vertical-align: top;
+      }
+    </style>
+
+    <!-- 6. 본문과 사이드바 -->
+    <style>
+      #content {
+        overflow: hidden;
+      }
+      #main-section {
+        float: left;
+        width: 710px;
+      }
+      #main-aside {
+        float: right;
+        width: 200px;
+      }
+    </style>
+
+    <!-- 7. 영화 소개 -->
+    <style>
+      article {
+        padding: 0 10px 20px 10px;
+        border-bottom: 1px solid #c8c8c8;
+      }
+      .article-header {
+        padding: 20px 0;
+      }
+      .article-title {
+        font-size: 25px;
+        font-weight: 500;
+        padding-bottom: 10px;
+      }
+      .article-date {
+        font-size: 13px;
+      }
+      .article-body {
+        font-size: 14px;
+      }
+
+      /* 영화 포스터와 소개글을 좌우로 배치합니다. */
+      .movie-item {
+        overflow: hidden;
+        padding-top: 20px;
+      }
+      .movie-poster {
+        float: left; /* 포스터를 왼쪽에 배치 */
+        width: 150px;
+        height: 225px;
+        object-fit: contain; /* 원본 비율 유지, 이미지 잘림 방지 */
+        background: #f4f4f4;
+        margin-right: 20px; /* 포스터와 소개글 사이 간격 */
+      }
+      .movie-info {
+        overflow: hidden;
+      } /* 소개글을 포스터 오른쪽에 배치 */
+      .movie-info .article-header {
+        padding-top: 0;
+      }
+    </style>
+
+    <!-- 8. 사이드바 -->
+    <style>
+      .aside-list {
+        padding: 10px 0 30px 0;
+      }
+      .aside-list > h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .aside-list li a {
+        margin-left: 8px;
+        font-size: 13px;
+        color: #6c6c6c;
+      }
+    </style>
+
+    <!-- 9. 영화 추천 기능에 필요한 스타일 추가 -->
+    <style>
+      #genre-select {
+        width: 100%;
+        padding: 6px;
+        margin-top: 10px;
+        border: 1px solid #c8c8c8;
+        border-radius: 4px;
+      }
+      .wish-button {
+        padding: 6px 12px;
+        margin-top: 12px;
+        border: 1px solid #c8c8c8;
+        border-radius: 4px;
+        background: white;
+        color: #383838;
+        cursor: pointer;
+      }
+      .wish-button.selected {
+        background: #383838;
+        color: white;
+      }
+      #wish-count {
+        font-weight: bold;
+      }
+      .aside-list p {
+        font-size: 14px;
+        margin-top: 10px;
+      }
+      #no-result {
+        display: none;
+        padding: 20px 10px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="page-wrapper">
+      <header id="main-header">
+        <hgroup>
+          <h1 class="master-title">오늘은 어떤 영화를 볼까?</h1>
+          <h2 class="master-description">
+            취향과 기분에 맞는 영화를 찾아보세요.
+          </h2>
+        </hgroup>
+      </header>
+
+      <nav id="main-navigation">
+        <div class="pull-left">
+          <ul class="outer-menu">
+            <li class="outer-menu-item">
+              <span class="menu-title">전체 영화</span>
+              <ul class="inner-menu">
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="all">모든 장르</a>
+                </li>
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="wish">찜한 영화</a>
+                </li>
+              </ul>
+            </li>
+            <li class="outer-menu-item">
+              <span class="menu-title">감성 영화</span>
+              <ul class="inner-menu">
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="로맨스">로맨스</a>
+                </li>
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="드라마">드라마</a>
+                </li>
+              </ul>
+            </li>
+            <li class="outer-menu-item">
+              <span class="menu-title">상상과 모험</span>
+              <ul class="inner-menu">
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="액션">액션</a>
+                </li>
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="SF">SF</a>
+                </li>
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="모험">모험</a>
+                </li>
+                <li class="inner-menu-item">
+                  <a href="#" data-genre="애니메이션">애니메이션</a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <div class="pull-right">
+          <div class="search-bar">
+            <form>
+              <input
+                type="text"
+                class="input-search"
+                placeholder="영화 제목 검색"
+                aria-label="영화 제목 검색"
+              />
+              <input type="submit" class="input-search-submit" value="검색" />
+            </form>
+          </div>
+        </div>
+      </nav>
+
+      <div id="content">
+        <section id="main-section">
+          <!-- data-genre: 장르 분류에 사용할 영화의 대표 장르 -->
+          <article class="movie-item" data-genre="로맨스">
+            <img
+              class="movie-poster"
+              src="https://cdn.cgv.co.kr/cgvpomsfilm/Movie/Thumbnail/StillCut/000085/85672/85672200257_727.jpg"
+              alt="라라랜드 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">라라랜드</h1>
+                <p class="article-date">로맨스 | 설레는 기분</p>
+              </div>
+              <div class="article-body">
+                <p>꿈을 향해 나아가는 두 사람의 사랑 이야기.</p>
+                <br />
+                <p>음악과 감성적인 분위기를 즐기고 싶은 날 추천합니다.</p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="movie-item" data-genre="액션">
+            <img
+              class="movie-poster"
+              src="https://image.tmdb.org/t/p/original/mt6uZzy7DAsncHlGGzMsyNgLR6v.jpg"
+              alt="스파이더맨 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">스파이더맨</h1>
+                <p class="article-date">
+                  액션 | 짜릿한 액션을 즐기고 싶은 기분
+                </p>
+              </div>
+              <div class="article-body">
+                <p>
+                  거미에게 물려 특별한 능력을 얻은 피터 파커가 도시를 지키는
+                  영웅으로 성장하는 이야기.
+                </p>
+                <br />
+                <p>
+                  화려한 액션과 긴장감 넘치는 영웅 이야기를 즐기고 싶은 날
+                  추천합니다.
+                </p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="movie-item" data-genre="SF">
+            <img
+              class="movie-poster"
+              src="https://image.cine21.com/cine21/poster/2016/0106/10_45_37__568c71c1f23eb.jpg"
+              alt="인터스텔라 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">인터스텔라</h1>
+                <p class="article-date">SF | 웅장하고 몰입하고 싶은 기분</p>
+              </div>
+              <div class="article-body">
+                <p>인류의 미래를 위해 우주로 떠나는 탐험가들의 이야기.</p>
+                <br />
+                <p>광활한 우주와 깊은 여운을 느끼고 싶은 날 추천합니다.</p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="movie-item" data-genre="모험">
+            <img
+              class="movie-poster"
+              src="https://www.themoviedb.org/t/p/w600_and_h900_face/8ze9OcVuFiy94s6FFPvsn4oC2e1.jpg"
+              alt="오디세이 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">오디세이</h1>
+                <p class="article-date">
+                  모험 | 웅장한 신화 속 모험을 즐기고 싶은 기분
+                </p>
+              </div>
+              <div class="article-body">
+                <p>
+                  트로이 전쟁이 끝난 후 고향으로 돌아가기 위해 험난한 여정을
+                  떠나는 오디세우스의 이야기.
+                </p>
+                <br />
+                <p>
+                  그리스 신화와 웅장한 영상미, 긴장감 넘치는 모험을 즐기고 싶은
+                  날 추천합니다.
+                </p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="movie-item" data-genre="드라마">
+            <img
+              class="movie-poster"
+              src="https://talkimg.imbc.com/TVianUpload/tvian/TViews/image/2026/02/25/6aa9a38e-0a5b-47bf-8a09-8f39548ef349.jpg"
+              alt="쇼생크 탈출 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">쇼생크 탈출</h1>
+                <p class="article-date">드라마 | 희망과 위로가 필요한 기분</p>
+              </div>
+              <div class="article-body">
+                <p>절망적인 환경에서도 희망을 잃지 않는 사람들의 이야기.</p>
+                <br />
+                <p>용기와 희망을 얻고 싶은 날 추천합니다.</p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="movie-item" data-genre="애니메이션">
+            <img
+              class="movie-poster"
+              src="https://image.tmdb.org/t/p/original/u1L4qxIu5sC2P082uMHYt7Ifvnj.jpg"
+              alt="센과 치히로의 행방불명 영화 포스터"
+              referrerpolicy="no-referrer"
+            />
+            <div class="movie-info">
+              <div class="article-header">
+                <h1 class="article-title">센과 치히로의 행방불명</h1>
+                <p class="article-date">애니메이션 | 몽환적인 기분</p>
+              </div>
+              <div class="article-body">
+                <p>신비한 세계에 들어간 소녀 치히로의 성장 이야기.</p>
+                <br />
+                <p>아름다운 상상과 잔잔한 여운을 즐기고 싶은 날 추천합니다.</p>
+                <button type="button" class="wish-button">♡ 찜하기</button>
+              </div>
+            </div>
+          </article>
+
+          <p id="no-result">조건에 맞는 영화가 없습니다.</p>
+        </section>
+
+        <aside id="main-aside">
+          <div class="aside-list">
+            <h3><label for="genre-select">영화 카테고리</label></h3>
+            <select id="genre-select">
+              <option value="all">전체 영화</option>
+              <option value="wish">찜한 영화</option>
+              <option value="로맨스">로맨스</option>
+              <option value="액션">액션</option>
+              <option value="SF">SF</option>
+              <option value="모험">모험</option>
+              <option value="드라마">드라마</option>
+              <option value="애니메이션">애니메이션</option>
+            </select>
+          </div>
+          <div class="aside-list">
+            <h3>보고 싶은 영화</h3>
+            <p>찜한 영화: <span id="wish-count">0</span>개</p>
+          </div>
+        </aside>
+      </div>
+
+      <footer id="main-footer">
+        <a href="#main-header">오늘은 어떤 영화를 볼까?</a>
+      </footer>
+    </div>
+  </body>
+</html>
